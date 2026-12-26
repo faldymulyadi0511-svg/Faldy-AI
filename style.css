@@ -1,0 +1,90 @@
+:root {
+  --latar: #eef4f3;
+  --teks: #12302c;
+  --utama: #0f766e;
+  --bot: #fff;
+  --atas: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --latar: #0e1b1a;
+    --teks: #e3f2ef;
+    --utama: #5eead4;
+    --bot: #172a28;
+    --atas: #0e1b1a;
+  }
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  height: 100dvh;
+  max-width: 560px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--latar);
+  color: var(--teks);
+  font:
+    16px/1.5 "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+header {
+  padding: 14px 16px;
+  border-bottom: 3px solid var(--utama);
+}
+h1 {
+  font-size: 1.4rem;
+}
+main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gelembung {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bot {
+  align-self: flex-start;
+  background: var(--bot);
+  border-bottom-left-radius: 4px;
+}
+.saya {
+  align-self: flex-end;
+  background: var(--utama);
+  color: var(--atas);
+  border-bottom-right-radius: 4px;
+}
+form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+}
+input,
+button {
+  font: inherit;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--utama);
+}
+input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bot);
+  color: var(--teks);
+}
+button {
+  background: var(--utama);
+  color: var(--atas);
+  font-weight: 600;
+  cursor: pointer;
+}
