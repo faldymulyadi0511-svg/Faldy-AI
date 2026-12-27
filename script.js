@@ -1,3 +1,4 @@
+const WORKER = "https://faldy-ai-server.faldymulyadi0511.workers.dev";
 const obrolan = document.getElementById("obrolan");
 const form = document.getElementById("form");
 const input = document.getElementById("pesan");
@@ -37,7 +38,6 @@ function kata(teks) {
   return new Set(penting.length ? penting : semua);
 }
 
-// Skor 0 sampai 1: seberapa mirip kata-kata dua kalimat
 function mirip(a, b) {
   const x = kata(a),
     y = kata(b);
@@ -46,13 +46,11 @@ function mirip(a, b) {
   return (2 * sama) / (x.size + y.size);
 }
 
-function jawab(teks) {
+// Jawaban dari perangkat sendiri, null kalau perlu tanya AI
+function jawabLokal(teks) {
   const ajar = teks.match(/^ajari\s*:\s*([^=]+)=([\s\S]+)$/i);
   if (ajar) {
-    const tanya = ajar[1].trim(),
-      balas = ajar[2].trim();
-    if (!tanya || !balas) return "Formatnya: ajari: pertanyaan = jawaban";
-    ajaran.unshift({ tanya: [tanya], jawab: balas });
+    ajaran.unshift({ tanya: [ajar[1].trim()], jawab: ajar[2].trim() });
     simpan();
     return "Oke, sudah saya pelajari.";
   }
@@ -61,28 +59,36 @@ function jawab(teks) {
     simpan();
     return "Semua ajaran tambahan sudah dihapus.";
   }
-  if (/jam berapa/i.test(teks))
+  if (/^(sekarang )?jam berapa( sekarang)?\??$/i.test(teks))
     return "Sekarang jam " + new Date().toLocaleTimeString("id-ID");
-  if (/tanggal berapa|hari apa/i.test(teks))
+  if (
+    /^(hari ini )?(tanggal berapa|hari apa)( hari ini| sekarang)?\??$/i.test(
+      teks,
+    )
+  )
     return (
       "Hari ini " +
       new Date().toLocaleDateString("id-ID", { dateStyle: "full" })
     );
 
-  let terbaik = null,
-    skor = 0;
   for (const item of [...ajaran, ...DATA]) {
-    for (const t of item.tanya) {
-      const s = mirip(teks, t);
-      if (s > skor) {
-        skor = s;
-        terbaik = item;
-      }
-    }
+    if (item.tanya.some((t) => mirip(teks, t) >= 0.8)) return item.jawab;
   }
-  return skor >= 0.6
-    ? terbaik.jawab
-    : "Saya belum tahu jawabannya. Ajari saya:\najari: pertanyaan = jawaban";
+  return null;
+}
+
+async function tanyaAI(teks) {
+  try {
+    const res = await fetch(WORKER, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pesan: teks }),
+    });
+    const data = await res.json();
+    return data.jawab || "Maaf, tidak ada jawaban.";
+  } catch (e) {
+    return "Tidak bisa terhubung. Periksa internet kamu.";
+  }
 }
 
 function tampilkan(teks, siapa) {
@@ -91,18 +97,18 @@ function tampilkan(teks, siapa) {
   el.textContent = teks;
   obrolan.appendChild(el);
   obrolan.scrollTop = obrolan.scrollHeight;
+  return el;
 }
 
-form.addEventListener("submit", (e) => {
+form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const teks = input.value.trim();
   if (!teks) return;
   tampilkan(teks, "saya");
   input.value = "";
-  setTimeout(() => tampilkan(jawab(teks), "bot"), 300);
+  const balon = tampilkan("Sedang berpikir...", "bot");
+  balon.textContent = jawabLokal(teks) ?? (await tanyaAI(teks));
+  obrolan.scrollTop = obrolan.scrollHeight;
 });
 
-tampilkan(
-  'Halo! Saya Faldy AI. Ketik "bantuan" untuk melihat kemampuan saya.',
-  "bot",
-);
+tampilkan("Halo! Saya Faldy AI. Mau tanya apa?", "bot");
