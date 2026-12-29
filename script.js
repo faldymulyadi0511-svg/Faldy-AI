@@ -17,6 +17,7 @@ const ABAIKAN = [
 ];
 const KUNCI = "faldy_ajaran";
 
+let riwayat = []; // diingat selama aplikasi terbuka
 let ajaran = [];
 try {
   ajaran = JSON.parse(localStorage.getItem(KUNCI)) || [];
@@ -46,8 +47,11 @@ function mirip(a, b) {
   return (2 * sama) / (x.size + y.size);
 }
 
-// Jawaban dari perangkat sendiri, null kalau perlu tanya AI
 function jawabLokal(teks) {
+  if (/^obrolan baru$/i.test(teks)) {
+    riwayat = [];
+    return "Oke, kita mulai obrolan baru.";
+  }
   const ajar = teks.match(/^ajari\s*:\s*([^=]+)=([\s\S]+)$/i);
   if (ajar) {
     ajaran.unshift({ tanya: [ajar[1].trim()], jawab: ajar[2].trim() });
@@ -56,6 +60,7 @@ function jawabLokal(teks) {
   }
   if (/^lupakan semua$/i.test(teks)) {
     ajaran = [];
+    riwayat = [];
     simpan();
     return "Semua ajaran tambahan sudah dihapus.";
   }
@@ -77,14 +82,30 @@ function jawabLokal(teks) {
   return null;
 }
 
+function susunPesan(teks) {
+  const konteks = riwayat
+    .slice(-6)
+    .map((r) => "Pengguna: " + r.tanya + "\nFaldy AI: " + r.jawab)
+    .join("\n")
+    .slice(-4000);
+  if (!konteks) return teks;
+  return (
+    "Percakapan sebelumnya:\n" +
+    konteks +
+    "\n\nJawab pesan terbaru ini saja, tanpa menulis namamu: " +
+    teks
+  );
+}
+
 async function tanyaAI(teks) {
   try {
     const res = await fetch(WORKER, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pesan: teks }),
+      body: JSON.stringify({ pesan: susunPesan(teks) }),
     });
     const data = await res.json();
+    if (res.ok) riwayat.push({ tanya: teks, jawab: data.jawab });
     return data.jawab || "Maaf, tidak ada jawaban.";
   } catch (e) {
     return "Tidak bisa terhubung. Periksa internet kamu.";
@@ -107,7 +128,10 @@ form.addEventListener("submit", async (e) => {
   tampilkan(teks, "saya");
   input.value = "";
   const balon = tampilkan("Sedang berpikir...", "bot");
-  balon.textContent = jawabLokal(teks) ?? (await tanyaAI(teks));
+  const lokal = jawabLokal(teks);
+  if (lokal !== null && !/^(obrolan baru|lupakan semua|ajari)/i.test(teks))
+    riwayat.push({ tanya: teks, jawab: lokal });
+  balon.textContent = lokal ?? (await tanyaAI(teks));
   obrolan.scrollTop = obrolan.scrollHeight;
 });
 
